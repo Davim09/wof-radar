@@ -12,6 +12,18 @@ só que num aparelho de bolso.
 
 Estreou no **BHack 2026** 🏴‍☠️
 
+## Projeto original
+
+O WoF Radar é um fork do **[ESP32 Plane Radar](https://github.com/MatixYo/ESP32-Plane-Radar)**,
+de **MatixYo** (*matixovi* no MakerWorld). O original liga no Wi-Fi de casa e
+mostra os **aviões de verdade** em volta: dados ADS-B do adsb.fi, grade de
+sonar, indicativo, altitude e alcances de 5 a 25 km. O hardware, a case e a
+parte de display vêm de lá. Se você quer ver aviões e não Flippers, grave o
+original: o hardware é o mesmo.
+
+- Código: [github.com/MatixYo/ESP32-Plane-Radar](https://github.com/MatixYo/ESP32-Plane-Radar) (MIT)
+- Case 3D, montagem e fiação: [MakerWorld](https://makerworld.com/en/models/2872376-esp32-plane-radar-live-ads-b-on-a-round-display)
+
 > **Só escuta.** O scan BLE é passivo e o Wi-Fi fica em modo promíscuo.
 > O radar não transmite nada.
 
@@ -21,7 +33,16 @@ Estreou no **BHack 2026** 🏴‍☠️
 
 Abra a página do gravador (GitHub Pages do repo), conecte a placa no USB e
 clique em **Instalar**. Funciona no Chrome ou Edge, sem instalar nada.
-Se a porta não aparecer: segure **BOOT**, toque em **RESET** e solte.
+
+Ou, com o `.bin` da [Release](../../releases/latest):
+
+1. Coloque a placa em modo de download: desconecte o USB, segure **BOOT**,
+   conecte, espere 2 s e solte. Se não der certo, segure **BOOT**, toque em
+   **RESET** e solte.
+2. Abra [web.esphome.io](https://web.esphome.io/) no Chrome ou Edge e clique em
+   **Instalar** (não precisa criar dispositivo ESPHome).
+3. Escolha a porta e o `wof-radar-vX.Y.Z.bin`.
+4. Quando terminar, desconecte e conecte de novo, sem segurar o BOOT.
 
 ### Com PlatformIO
 
@@ -36,23 +57,34 @@ gera `.pio/build/supermini/firmware-merged.bin`. As releases também trazem esse
 
 ## Hardware
 
-| Peça | Observação |
-|------|------------|
-| ESP32-C3 Super Mini | 4 MB de flash, USB-C nativo |
-| GC9A01 1.28″ 240×240 | SPI |
+| Peça | O que procurar | Onde comprar |
+|------|----------------|--------------|
+| ESP32-C3 Super Mini | USB-C, botão BOOT, 4 MB de flash | [AliExpress](https://www.aliexpress.com/w/wholesale-esp32-c3-super-mini.html) · [Mercado Livre](https://lista.mercadolivre.com.br/esp32-c3-super-mini) · [Shopee](https://shopee.com.br/search?keyword=esp32%20c3%20super%20mini) |
+| Display redondo GC9A01 1.28″ | 240×240, SPI | [AliExpress](https://www.aliexpress.com/w/wholesale-gc9a01-1.28.html) · [Mercado Livre](https://lista.mercadolivre.com.br/display-gc9a01) · [Shopee](https://shopee.com.br/search?keyword=gc9a01) |
+| Fio 28–30 AWG | De silicone é melhor (mais flexível) | [AliExpress](https://www.aliexpress.com/w/wholesale-30awg-silicone-wire.html) · [Mercado Livre](https://lista.mercadolivre.com.br/fio-silicone-30awg) |
+| Cabo USB-C **de dados** | Cabo só de carga não grava nem aparece no PC | qualquer loja |
+| Case impressa em 3D | Arquivos no [MakerWorld](https://makerworld.com/en/models/2872376-esp32-plane-radar-live-ads-b-on-a-round-display). Perfil do autor: 0,2 mm, 3 paredes, 15% de preenchimento, ~35 min | |
 
-| Display | ESP32-C3 |
-|---------|----------|
-| VCC | 3V3 |
-| GND | GND |
-| RST | GPIO 0 |
-| CS | GPIO 1 |
-| DC | GPIO 10 |
-| SDA (MOSI) | GPIO 3 |
-| SCL (SCLK) | GPIO 4 |
+> Os links são **buscas**, não um vendedor específico. Confira a foto: o C3
+> Super Mini tem USB-C e dois botões (BOOT e RESET), e o display tem que ser o
+> **redondo de 1.28″ com controlador GC9A01**. Telas quadradas parecidas
+> (ST7789 etc.) não servem nesta case nem neste driver.
 
-O botão **BOOT** (GPIO 9) é o único controle. A case 3D do Plane Radar
-original serve: [MakerWorld](https://makerworld.com/en/models/2872376-esp32-plane-radar-live-ads-b-on-a-round-display).
+### Fiação
+
+| Display | ESP32-C3 | Fio |
+|---------|----------|-----|
+| VCC | **3V3** (não use 5V!) | ~11 mm |
+| GND | GND | ~11 mm |
+| RST | GPIO 0 | ~11 mm |
+| CS | GPIO 1 | ~11 mm |
+| DC | GPIO 10 | ~25 mm |
+| SDA (MOSI) | GPIO 3 | ~11 mm |
+| SCL (SCLK) | GPIO 4 | ~11 mm |
+
+Os comprimentos são os da case do MakerWorld. Na montagem, encaixe o display e
+o ESP32 na base e feche a tampa, apertando primeiro do lado da tela. O botão
+**BOOT** (GPIO 9) é o único controle.
 
 ## O que detecta
 
