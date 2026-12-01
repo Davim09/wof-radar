@@ -1,5 +1,9 @@
 # WoF Radar
 
+<p align="center">
+  <img src="docs/wof-radar.jpg" width="640" alt="WoF Radar na case impressa em 3D, detectando um Flipper Zero e um AirTag">
+</p>
+
 Radar passivo de 2.4 GHz num **ESP32-C3 Super Mini** com display redondo
 **GC9A01 1.28″**. Mostra, num radar estilo sonar, o que tem no ar em volta:
 **Flipper Zero, BLE spam, badges do BHack, deauth, beacon flood, rastreadores**
