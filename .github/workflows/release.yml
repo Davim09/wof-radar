@@ -1,4 +1,6 @@
-# Tag a release (v1.0.0) to attach firmware to GitHub Releases.
+# Tag v* (ex.: v2.1.0) -> compila, anexa o .bin no GitHub Release e publica o
+# gravador web no GitHub Pages (so' em repo publico: Pages em repo privado exige
+# plano pago, entao esse job e' pulado enquanto o repo for privado).
 name: Release
 
 on:
@@ -9,6 +11,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   release:
@@ -36,26 +40,55 @@ jobs:
       - name: Install PlatformIO
         run: pip install --upgrade platformio
 
+      - name: Version
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            VERSION="manual-${GITHUB_SHA::7}"
+          fi
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+
       - name: Build and merge
+        env:
+          PLATFORMIO_BUILD_FLAGS: -DWOF_VERSION=\"${{ env.VERSION }}\"
         run: |
           pio run -e supermini
           pio run -t merge -e supermini
 
       - name: Package release files
         run: |
-          VERSION="${GITHUB_REF_NAME}"
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            VERSION="manual-${GITHUB_SHA::7}"
-          fi
           mkdir -p dist
-          cp .pio/build/supermini/firmware-merged.bin "dist/plane-radar-${VERSION}.bin"
-          sha256sum "dist/plane-radar-${VERSION}.bin" > "dist/plane-radar-${VERSION}.bin.sha256"
-          echo "version=${VERSION}" >> "$GITHUB_ENV"
+          cp .pio/build/supermini/firmware-merged.bin "dist/wof-radar-${VERSION}.bin"
+          (cd dist && sha256sum "wof-radar-${VERSION}.bin" > "wof-radar-${VERSION}.bin.sha256")
+
+      - name: Build web flasher site
+        run: |
+          mkdir -p site
+          cp web/index.html site/
+          cp .pio/build/supermini/firmware-merged.bin site/wof-radar.bin
+          sed "s/__VERSION__/${VERSION}/" web/manifest.json > site/manifest.json
+
+      - name: Upload site artifact
+        if: ${{ !github.event.repository.private }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
 
       - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
           generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  pages:
+    needs: release
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy web flasher
+        id: deploy
+        uses: actions/deploy-pages@v4

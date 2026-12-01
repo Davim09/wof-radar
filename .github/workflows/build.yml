@@ -1,9 +1,9 @@
-# Build firmware on push/PR; upload binaries as a short-lived artifact.
+# Compila o firmware a cada push/PR e guarda os .bin como artefato.
 name: Build
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -46,7 +46,7 @@ jobs:
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: plane-radar-supermini
+          name: wof-radar-supermini
           if-no-files-found: error
           path: |
             .pio/build/supermini/firmware-merged.bin

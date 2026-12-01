@@ -1,209 +1,160 @@
-# Plane Radar
+# WoF Radar
 
-<img width="800" height="450" alt="plane-radar" src="https://github.com/user-attachments/assets/716d0992-dab8-47ba-8f1a-2aec7f607419" />
+Radar passivo de 2.4 GHz num **ESP32-C3 Super Mini** com display redondo
+**GC9A01 1.28″**. Mostra, num radar estilo sonar, o que tem no ar em volta:
+**Flipper Zero, BLE spam, badges do BHack, deauth, beacon flood, rastreadores**
+e mais. A ideia é a do [Wall of Flippers](https://github.com/k3yomi/Wall-of-Flippers),
+só que num aparelho de bolso.
 
-**3D printed case (STL + assembly):** [MakerWorld](https://makerworld.com/en/models/2872376-esp32-plane-radar-live-ads-b-on-a-round-display#profileId-3207083) · **Firmware:** [Releases](https://github.com/MatixYo/ESP32-Plane-Radar/releases)
+Estreou no **BHack 2026** 🏴‍☠️
 
-Firmware for an **ESP32-C3 Super Mini** and a **1.28″ round GC9A01** display (240×240). Shows a circular **ADS-B radar** around your configured location, with **WiFiManager** for first-time setup.
+> **Só escuta.** O scan BLE é passivo e o Wi-Fi fica em modo promíscuo.
+> O radar não transmite nada.
 
-## What it does
+## Gravar
 
-1. **Wi‑Fi setup** (if needed) — captive portal on AP **`PlaneRadar-Setup`**
-2. **Radar** — live aircraft from [adsb.fi](https://opendata.adsb.fi/) on a sonar-style grid
+### Pelo navegador (mais fácil)
 
-After Wi‑Fi is saved, the device reconnects automatically; the radar runs in the main loop with periodic ADS-B updates (~5 s).
+Abra a página do gravador (GitHub Pages do repo), conecte a placa no USB e
+clique em **Instalar**. Funciona no Chrome ou Edge, sem instalar nada.
+Se a porta não aparecer: segure **BOOT**, toque em **RESET** e solte.
 
-## Controls (BOOT, GPIO 9, active LOW)
+### Com PlatformIO
 
-| Action | Effect |
-|--------|--------|
-| **Short tap** | Cycle range preset (5 → 10 → 15 → 25 km); saved to flash |
-| **Hold 3 s** | Clear Wi‑Fi, location, and units; reboot into setup portal |
-
-During setup you can also hold BOOT at power-on to force a credential reset (same as the long press).
-
-## Wi‑Fi setup portal
-
-**First-time setup** (no saved Wi‑Fi):
-
-1. Connect to **`PlaneRadar-Setup`**
-2. Open **`http://plane-radar.local`** (preferred) or **`http://192.168.4.1`** — both are shown on the yellow setup screen; captive portal may open automatically
-3. Set home Wi‑Fi, then save
-
-**Reconfigure anytime** (after the device is on your network):
-
-1. Open **`http://plane-radar.local`** or **`http://<device-ip>`** (e.g. from your router or serial log at boot)
-2. Change Wi‑Fi, location, units, or runway overlay; save
-
-The same portal runs on the setup AP and on the device’s LAN IP while connected to Wi‑Fi. mDNS hostname is `plane-radar` → **plane-radar.local** (`kPortalHostname` in `config.h`). Some clients resolve `.local` slowly; use the IP if needed.
-
-**Custom fields** (stored in NVS):
-
-| Field | Purpose |
-|-------|---------|
-| **Latitude / Longitude** | Radar center and ADS-B query position (defaults in `config.h` until set) |
-| **Display distances in miles** | Ring scale label in **mi** instead of **km** (e.g. `6mi` vs `10km`) |
-| **Show airport runways** | Major-airport runway overlay on the radar (off to hide) |
-
-After a reset, the device reboots and shows the setup screen immediately (no “Connecting” loop on stale credentials).
-
-## Radar display
-
-### Grid
-
-- Dark blue background, subdued green rings and crosshairs
-- White **N / S / E / W** at the bezel; range label on the **east** spoke (ring 3 = ¾ of outer radius)
-- White center dot
-
-Layout and colors: `include/ui/radar_theme.h`.
-
-### Range presets
-
-| Ring 3 label | Outer radius (aircraft scale) |
-|------------|-------------------------------|
-| 5 km / 3 mi | ~6.7 km |
-| 10 km / 6 mi | ~13.3 km (default) |
-| 15 km / 9 mi | ~20 km |
-| 25 km / 16 mi | ~33.3 km |
-
-Preset and miles/km choice persist across reboot (`planeradar` NVS namespace).
-
-### Runways
-
-- Major airports from OurAirports (`large_airport`); all open runway strips in range (helipads excluded)
-- Teal runway lines with one ICAO label per airport (e.g. `KJFK`); toggle in the Wi‑Fi setup portal
-- Update the embedded list: `python3 scripts/build_large_airports.py`
-
-### Aircraft
-
-- **Inside the outer ring** — red heading triangle, magenta speed vector (clipped at the ring), callsign / type / altitude tags
-- **Outside the ring** (still within ADS-B fetch) — small **red dot on the screen rim** at the correct bearing (direction cue; not distance-accurate past the ring)
-- **Tags** — placed toward the **center**: west (left) → tag on the **right** of the symbol; east (right) → tag on the **left**
-
-As range decreases (or aircraft approach), targets move inward; beyond-ring dots become full symbols when they cross the outer ring.
-
-### ADS-B
-
-- Source: `https://opendata.adsb.fi/api/v3/`
-- Fetch radius: `ui::radar::fetchRadiusKm()` — scales with the active preset to roughly the screen edge (so rim dots have data)
-- Poll interval: `kAdsbFetchIntervalMs` (5 s) in `config.h`
-- Ground aircraft hidden by default (`kAdsbShowGroundAircraft`)
-
-## Configuration
-
-Edit **`include/config.h`** for hardware and behavior:
-
-| Area | Keys / notes |
-|------|----------------|
-| Portal | `kPortalApName`, `kPortalIp`, `kPortalHostname` / `kPortalHostUrl` (mDNS; needs `-DWM_MDNS` in `platformio.ini`) |
-| Wi‑Fi timing | connect attempts, reconnect grace, portal timeout (`0` = no timeout) |
-| BOOT | `kBootPin`, `kBootResetHoldMs`, `kBootTapMinMs` |
-| Display SPI | pins, `kDisplayInvert`, `kDisplayRgbOrder`, `kDisplaySpiWriteHz` |
-| Default location | `kDefaultRadarLat`, `kDefaultRadarLon` (until portal overrides) |
-| ADS-B | `kAdsbFetchIntervalMs`, `kAdsbShowGroundAircraft` |
-
-Range presets: `include/ui/radar_range.h` (`kRangePresets`).
-
-## Project layout
-
-```
-include/
-  config.h
-  hardware/
-    lgfx_config.hpp
-    display.h
-    display_font.h
-  data/
-    large_airports.h
-  ui/
-    radar_theme.h
-    radar_range.h
-    radar_display.h
-    runway_overlay.h
-    status_screens.h
-  services/
-    wifi_setup.h
-    radar_location.h
-    adsb_client.h
-data/
-  ui_font.vlw              — embedded smooth UI font (Noto Sans Bold)
-scripts/
-  build_large_airports.py
-src/
-  main.cpp
-  data/
-    large_airports_data.cpp
-  hardware/
-  ui/
-  services/
+```bash
+pio run -e supermini -t upload
+pio device monitor
 ```
 
-## Wiring (GC9A01 ↔ ESP32-C3 Super Mini)
+Imagem única (offset `0x0`) para qualquer flasher: `pio run -t merge -e supermini`
+gera `.pio/build/supermini/firmware-merged.bin`. As releases também trazem esse
+`.bin` pronto.
+
+## Hardware
+
+| Peça | Observação |
+|------|------------|
+| ESP32-C3 Super Mini | 4 MB de flash, USB-C nativo |
+| GC9A01 1.28″ 240×240 | SPI |
 
 | Display | ESP32-C3 |
 |---------|----------|
 | VCC | 3V3 |
 | GND | GND |
-| RST | GPIO **0** |
-| CS | GPIO **1** |
-| DC | GPIO **10** |
-| SDA (MOSI) | GPIO **3** |
-| SCL (SCLK) | GPIO **4** |
-| BOOT (user) | GPIO **9** |
+| RST | GPIO 0 |
+| CS | GPIO 1 |
+| DC | GPIO 10 |
+| SDA (MOSI) | GPIO 3 |
+| SCL (SCLK) | GPIO 4 |
 
-## Build
+O botão **BOOT** (GPIO 9) é o único controle. A case 3D do Plane Radar
+original serve: [MakerWorld](https://makerworld.com/en/models/2872376-esp32-plane-radar-live-ads-b-on-a-round-display).
 
-```bash
-pio run -t upload
-pio device monitor
+## O que detecta
+
+| Cor | Alvo | Como |
+|-----|------|------|
+| 🟠 laranja | **Flipper Zero** (Black/White/Transparent) | UUID de serviço `0x3081/3082/3083`, nome `Flipper*`, OUI `80:E1:26`, `80:E1:27`, `0C:FA:22` |
+| 🔴 vermelho | **BLE spam** | Assinaturas do Wall of Flippers: Apple `4C00 07 19`, `0F 05`, `04 04 2A`; Google Fast Pair `0xFE2C`; Samsung `0x0075`; Microsoft Swift Pair `0x0006`; LoveSpouse. Vira **ataque** com 3 ou mais MACs diferentes em 5 s. Um fone de verdade usa 1 MAC só e aparece cinza, como "Pair" |
+| 🟣 magenta | **ScaryRF** | Nome BLE `ScaryRF`, Swift Pair com nome `ScaryRF`, AP oculto com MAC Espressif |
+| cor do cargo | **Badge BHack 2026** | Sniff de ESP-NOW no canal 1 (magic `0x5642` + CRC). Mostra nick, nível e cargo |
+| 🔴 banner | **Ataques da badge** | Payloads de spam da badge e *FLOOD BHACK* (SSIDs do beacon flood dela) |
+| 🔴 banner | **Deauth / disassoc** | Frames por janela de 2 s, com o canal |
+| 🔴 banner | **Beacon flood** | Muitos BSSIDs aleatórios *novos* por janela |
+| 🟡 amarelo | **Rastreadores** | AirTag/FindMy (`4C00 12 19`), Galaxy SmartTag (`0xFD5A`), Tile (`0xFEED`) |
+| 🔵 ciano | **Óculos Meta Ray-Ban** | Company ID `0x01AB` / `0x058E` |
+| azul claro | **Axon** (bodycam/taser) | OUI `00:25:DF` |
+| 🟢 verde | **Pwnagotchi** | Beacon de `DE:AD:BE:EF:DE:AD` (mostra o nome) |
+| outros | **Hak5** (`00:13:37`), **O.MG** (SSID `O.MG*`), outros **ESP-NOW** | |
+
+**Fora de alcance:** sub-GHz (315/433/868 MHz). O jammer e o replay do ScaryRF
+usam um CC1101, e o ESP32-C3 só tem rádio de 2.4 GHz.
+
+## Telas
+
+| Botão BOOT | Efeito |
+|------------|--------|
+| Toque | Radar → Lista → Estatísticas |
+| Segurar 3 s | Limpa tudo, incluindo os totais salvos |
+
+- **Radar:** cada blip é um dispositivo e a distância do centro é a **distância
+  estimada** (anéis em metros). **O ângulo não é a direção real**: com uma antena
+  só não dá para saber de que lado vem o sinal, então cada aparelho ganha um
+  ângulo fixo.
+- **Lista:** ameaças primeiro, depois as mais próximas.
+- **Estatísticas:** *agora / total*. Os totais (Flippers e badges únicos, ataques
+  de spam, alertas de deauth/flood, boots) ficam salvos na flash e sobrevivem a
+  reboot e troca de bateria. O salvamento acontece no máximo a cada 2 minutos.
+
+A tela de boot mostra 3 barras **VERMELHO / VERDE / AZUL**. Se a cor não bater
+com o texto, inverta `kSwapRedBlue` em `include/config.h`.
+
+## Precisão
+
+- **BLE e Wi-Fi dividem a antena.** Medido: com a janela BLE em 90%, o Wi-Fi via
+  ~2,6 frames/s; em **50%** (padrão) vê 16–30 frames/s, e o BLE continua pegando
+  cada aparelho várias vezes por segundo.
+- **Hop adaptativo:** o canal 1 (badges) fica com 1/3 do tempo. O resto é
+  dividido por atividade, e um canal com deauth ganha prioridade por 10 s.
+- **RSSI estável:** mediana das últimas 5 leituras + média móvel.
+- **Distância:** modelo log-distance (n = 2,7), usando o *TX Power* anunciado
+  quando existe. É uma ordem de grandeza (±50%), não uma trena.
+- **Escala de evento:** 128 blips e 768 únicos. Ameaças não são descartadas
+  enquanto houver coisa menos importante na tabela. O banner só anuncia badge
+  inédita, e o alerta de beacon flood espera 30 s depois do boot, porque nesse
+  começo todo hotspot de celular parece "novo".
+
+## Console serial (115200)
+
+| Comando | Efeito |
+|---------|--------|
+| `ble 100 50` | intervalo/janela do scan BLE (ms) |
+| `hop 150` | tempo em cada canal Wi-Fi (ms) |
+| `adapt 0` / `adapt 1` | hop fixo / adaptativo |
+| `rates` | pacotes BLE/s, frames Wi-Fi/s, score por canal |
+| `clear` | limpa tudo |
+
+Cada evento sai como uma linha JSON:
+
+```json
+{"evt":"new","kind":"flipper","sub":87,"label":"Zero","mac":"80:E1:26:xx:xx:xx","rssi":-58,"dist_m":1.1,"ch":0,"t":2598}
+{"evt":"spam_attack","kind":"ble_spam","spam":"Android","macs":3}
+{"evt":"deauth","frames":14,"ch":6}
 ```
 
-- PlatformIO env: **`supermini`**
-- Serial: **115200** baud
-- USB CDC on boot enabled in `platformio.ini` for the Super Mini
+> O log tem MACs e nomes de aparelhos de outras pessoas. Não publique logs
+> crus de eventos.
 
-### Web-flashable release image
+## Ajustes (`include/config.h`)
 
-Single `.bin` for [esptool-js](https://espressif.github.io/esptool-js/) and similar tools (ESP32-C3, 4 MB, flash at **0x0**):
+`kSpamMinDistinctMacs`, `kSpamWindowMs`, `kDeauthAlertPerWindow`,
+`kBeaconFloodAlertPerWindow`, `kFloodWarmupMs`, `kRssiNear/kRssiFar`,
+`kBhackChannel`, `kWifiHopMs`, `kBleScanWindowMs`.
 
-```bash
-chmod +x scripts/merge-firmware.sh   # once
-./scripts/merge-firmware.sh
+## Código
+
+```
+src/detect/ble_classify.cpp  assinaturas BLE (Flipper, spam, trackers, Meta, Axon, ScaryRF)
+src/services/wifi_sniff.cpp  promíscuo: ESP-NOW/BHack, deauth, beacon flood, Pwnagotchi...
+src/services/ble_scan.cpp    scan BLE passivo (NimBLE)
+src/detect/tracker.cpp       tabela de blips, alertas, totais na NVS, log JSON
+src/ui/wof_view.cpp          radar / lista / estatísticas
+web/                         gravador pelo navegador (ESP Web Tools)
 ```
 
-Writes `release/plane-radar-merged.bin`. Skip rebuild if firmware is already built:
+## Releases
 
-```bash
-./scripts/merge-firmware.sh --no-build
-```
+Crie uma tag `vX.Y.Z` e faça o push. O CI compila, anexa o `.bin` na Release e,
+com o repo **público**, publica o gravador no GitHub Pages. Para isso, ative em
+*Settings → Pages → Source: GitHub Actions*.
 
-Or via PlatformIO only (output: `.pio/build/supermini/firmware-merged.bin`):
+## Créditos
 
-```bash
-pio run -e supermini
-pio run -t merge -e supermini
-```
+- [ESP32-Plane-Radar](https://github.com/MatixYo/ESP32-Plane-Radar) (MatixYo, MIT): hardware, display, fonte e base do projeto.
+- [Wall of Flippers](https://github.com/k3yomi/Wall-of-Flippers) (k3yomi): assinaturas de Flipper e BLE spam.
+- Badge Village BHack 2026: formato do pacote ESP-NOW, usado só para interoperar (ler as badges).
+- [ScaryRF](https://github.com/FernandoHansen666/ScaryRF-315-433mhz): estudado para gerar as assinaturas de detecção.
 
-Put the board in download mode (hold **BOOT**, tap **RESET**), then flash with Chrome/Edge over USB.
+## Licença
 
-### CI and releases (GitHub Actions)
-
-| Workflow | When | Output |
-|----------|------|--------|
-| [Build](.github/workflows/build.yml) | Push / PR to `main` | Artifact `plane-radar-supermini` (merged + split `.bin` files, ~90 days) |
-| [Release](.github/workflows/release.yml) | Git tag `v*` (e.g. `v1.0.0`) | GitHub Release asset `plane-radar-v1.0.0.bin` + `.sha256` |
-
-To ship a version users can download:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-The release workflow builds firmware in CI and attaches the merged image to the release. Download from **Releases** on GitHub, then flash at **0x0** (ESP32-C3, 4 MB).
-
-## Dependencies
-
-- [LovyanGFX](https://github.com/lovyan03/LovyanGFX)
-- [WiFiManager](https://github.com/tzapu/WiFiManager)
-- [ArduinoJson](https://github.com/bblanchon/ArduinoJson)
+MIT. Ver [LICENSE](LICENSE).

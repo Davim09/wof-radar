@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WoF Radar — gravar pelo navegador</title>
+  <meta name="description" content="Grave o WoF Radar (ESP32-C3 + GC9A01) direto do navegador.">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/esp-web-tools@10.0.1/dist/web/install-button.js"></script>
+  <style>
+    :root {
+      --bg: #04080f; --panel: #0b1622; --line: #17402a; --text: #e8f1ec;
+      --dim: #8aa197; --accent: #ff8a1e; --ok: #46e07a; --warn: #ff4d4d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 720px; margin: 0 auto; padding: 40px 16px 64px; }
+    .radar {
+      width: 168px; height: 168px; margin: 0 auto 24px; border-radius: 50%;
+      border: 2px solid var(--line); position: relative; overflow: hidden;
+      background: radial-gradient(circle, transparent 32%, var(--line) 33%, transparent 34%,
+                  transparent 65%, var(--line) 66%, transparent 67%);
+    }
+    .radar::before {
+      content: ""; position: absolute; inset: 0; border-radius: 50%;
+      background: conic-gradient(from 0deg, rgba(70,224,122,.45), transparent 22%);
+      animation: sweep 3s linear infinite;
+    }
+    .blip { position: absolute; width: 10px; height: 10px; border-radius: 50%; }
+    @keyframes sweep { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .radar::before { animation: none; } }
+    h1 { text-align: center; font-size: 2rem; margin: 0 0 4px; letter-spacing: .02em; }
+    .sub { text-align: center; color: var(--dim); margin: 0 0 32px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      padding: 20px 22px; margin: 0 0 18px;
+    }
+    .card h2 { font-size: 1.05rem; margin: 0 0 10px; }
+    ol, ul { margin: 0; padding-left: 1.2em; }
+    li { margin: 4px 0; }
+    .install { text-align: center; padding: 28px 22px; }
+    esp-web-install-button button[slot="activate"] {
+      background: var(--accent); color: #111; border: 0; border-radius: 10px;
+      font: 600 1.05rem system-ui, sans-serif; padding: 14px 28px; cursor: pointer;
+    }
+    .note { color: var(--dim); font-size: .9rem; margin-top: 12px; }
+    .bad { color: var(--warn); }
+    code { background: #0f2030; padding: 1px 6px; border-radius: 5px; }
+    a { color: var(--accent); }
+    footer { text-align: center; color: var(--dim); font-size: .85rem; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="radar" aria-hidden="true">
+    <span class="blip" style="background:#ff8a1e;left:58%;top:30%"></span>
+    <span class="blip" style="background:#ff4d4d;left:28%;top:62%"></span>
+    <span class="blip" style="background:#46e07a;left:66%;top:66%"></span>
+  </div>
+  <h1>WoF Radar</h1>
+  <p class="sub">Radar passivo de 2.4&nbsp;GHz: Flipper Zero, BLE spam, badges, deauth e mais.</p>
+
+  <section class="card install">
+    <esp-web-install-button manifest="manifest.json">
+      <button slot="activate">Instalar no ESP32-C3</button>
+      <span slot="unsupported" class="bad">Seu navegador não suporta Web Serial. Use Chrome ou Edge no computador.</span>
+      <span slot="not-allowed" class="bad">A página precisa ser aberta por HTTPS.</span>
+    </esp-web-install-button>
+    <p class="note">Chrome ou Edge no PC/Mac. Conecte a placa pelo USB-C antes de clicar.</p>
+  </section>
+
+  <section class="card">
+    <h2>Passo a passo</h2>
+    <ol>
+      <li>Conecte o ESP32-C3 Super Mini no USB.</li>
+      <li>Se a porta não aparecer: segure <b>BOOT</b>, toque em <b>RESET</b> e solte o BOOT.</li>
+      <li>Clique em <b>Instalar</b>, escolha a porta (USB JTAG/serial) e confirme.</li>
+      <li>Quando terminar, aperte <b>RESET</b>. A tela mostra o teste de cores e depois o radar.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Hardware</h2>
+    <ul>
+      <li>ESP32-C3 Super Mini (4&nbsp;MB)</li>
+      <li>Display redondo GC9A01 1.28″ 240×240 (SPI)</li>
+      <li>Fiação: RST→GPIO0, CS→GPIO1, DC→GPIO10, SDA→GPIO3, SCL→GPIO4, VCC→3V3</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Uso</h2>
+    <ul>
+      <li><b>Toque no BOOT:</b> Radar → Lista → Estatísticas</li>
+      <li><b>Segurar 3&nbsp;s:</b> limpa tudo (incluindo os totais salvos)</li>
+      <li>Log JSON no serial a 115200 baud</li>
+    </ul>
+    <p class="note">Só escuta: não transmite nada. Use com responsabilidade.</p>
+  </section>
+
+  <footer>
+    Baseado no <a href="https://github.com/MatixYo/ESP32-Plane-Radar">ESP32-Plane-Radar</a>
+    e nas assinaturas do <a href="https://github.com/k3yomi/Wall-of-Flippers">Wall of Flippers</a>.
+  </footer>
+</main>
+</body>
+</html>

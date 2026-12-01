@@ -1,0 +1,11 @@
+{
+  "name": "WoF Radar",
+  "version": "__VERSION__",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-C3",
+      "parts": [{ "path": "wof-radar.bin", "offset": 0 }]
+    }
+  ]
+}
